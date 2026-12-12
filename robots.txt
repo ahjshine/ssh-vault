@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://ahjshine.github.io/ssh-vault/sitemap.xml

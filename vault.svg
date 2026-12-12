@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>SSH Vault</title>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="#0a64d6"/>
-  <rect x="3" y="3" width="58" height="58" rx="15" fill="none" stroke="#fff" stroke-opacity=".25"/>
-  <g fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="15" y="17" width="34" height="30" rx="6"/>
-    <path d="m24 26 6 6-6 6m12 0h6"/>
-  </g>
-</svg>
