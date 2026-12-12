@@ -1,8 +1,8 @@
 # SSH Vault website
 
-[Live site](https://ahjshine.github.io/ssh-vault/) · [Product evidence](docs/source-ledger.md) · [Implementation and verification](docs/implementation-report.md)
+[Live site](https://getsshvault.github.io/) · [Product evidence](docs/source-ledger.md) · [Implementation and verification](docs/implementation-report.md)
 
-The website is an Astro static site. React components render to HTML at build time and share their markup with Storybook. The public page loads two small scripts for appearance, mobile navigation, and deep links to verification instructions. Theme tokens live in `src/styles/tokens.css`. The server, terminal, and transfer illustrations use synthetic hostnames under the reserved `.example` domain.
+The website is an Astro static site. React components render to HTML at build time and share their markup with Storybook. The public page uses small local scripts for appearance, mobile navigation, verification links, and the hero animation controls. Theme tokens live in `src/styles/tokens.css`. The server, terminal, and transfer illustrations use synthetic hostnames under the reserved `.example` domain.
 
 ## Develop
 
@@ -14,7 +14,7 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-Open `http://localhost:4321/ssh-vault/`. The same project path is used for the static preview and the deployed site.
+Open `http://localhost:4321/`. The same project path is used for the static preview and the deployed site.
 
 ```sh
 npm run typecheck
@@ -42,20 +42,24 @@ To verify that a build uses the exact public asset, run the website tests with `
 
 ## Publish to GitHub Pages
 
-GitHub Pages serves the root of the `gh-pages` branch at `https://ahjshine.github.io/ssh-vault/`. Build from the website directory, then sync `dist/` to a dedicated checkout of the publishing branch. The sync command replaces old generated site files in that checkout.
+GitHub Pages serves the root of the `main` branch in the Pages repository at `https://getsshvault.github.io/`. Build from the website directory, then sync `dist/` to a dedicated checkout of the publishing branch. The sync command replaces old generated site files in that checkout.
 
 ```sh
 npm run build
-git clone --branch gh-pages --single-branch https://github.com/ahjshine/ssh-vault.git ../ssh-vault-pages
+git clone --branch main --single-branch https://github.com/getsshvault/getsshvault.github.io.git ../ssh-vault-pages
 rsync -a --delete --exclude='/.git' dist/ ../ssh-vault-pages/
 git -C ../ssh-vault-pages status --short
 git -C ../ssh-vault-pages add -A
 git -C ../ssh-vault-pages commit -m "Update SSH Vault website"
-git -C ../ssh-vault-pages push origin gh-pages
+git -C ../ssh-vault-pages push origin main
 ```
 
-For later publishes, reuse the dedicated checkout and pull the current publishing branch before syncing. Check **Actions → pages build and deployment**, then open the site and test the download button once the deployment succeeds. The Pages hostname and base path are configured in `astro.config.mjs` and `src/content/product.ts`.
+For later publishes, reuse the dedicated checkout and pull the current publishing branch before syncing. Check **Actions → pages build and deployment**, then open the site and test the download button once the deployment succeeds. Set `SSH_VAULT_SITE_URL` at build time to use a different canonical host or project path. The Windows assets are hosted by the [application release](https://github.com/ahjshine/ssh-vault/releases/tag/v2.3.0).
 
 ## Assets
 
-The logo treatment, diagrams, and social image were made for SSH Vault. Inter is distributed under the SIL Open Font License. Its license is included in `public/inter-license.txt`.
+The logo treatment, diagrams, social image, and dithered gradients were made for SSH Vault. The [artwork notes](docs/artwork.md) include the source image prompts. Inter is distributed under the SIL Open Font License. Its license is included in `public/inter-license.txt`.
+
+## Hero motion
+
+The 13-second sequence is authored in `src/styles/motion.css`. The headline and the three product examples are HTML elements. CSS animates opacity and transforms. The small script in `public/hero.js` handles play, pause, and the reduced-motion preference.

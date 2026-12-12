@@ -1,0 +1,155 @@
+:root {
+	--hero-atmosphere: url("../assets/ssh-vault-atmosphere-light.webp");
+	--hero-atmosphere-small: url("../assets/ssh-vault-atmosphere-light-mobile.webp");
+	--panel-photo: url("../assets/ssh-vault-prismatic-print.webp");
+	--panel-photo-small: url("../assets/ssh-vault-prismatic-print-mobile.webp");
+	--hero-text-scrim: rgb(250 250 248 / 82%);
+	--hero-dot: rgb(43 63 106 / 7%);
+	--art-dot-dark: rgb(13 25 55 / 8%);
+	--art-dot-light: rgb(245 248 255 / 13%);
+	--app-glass: rgb(255 255 255 / 92%);
+}
+
+:root[data-theme="dark"] {
+	--hero-atmosphere: url("../assets/ssh-vault-atmosphere-dark.webp");
+	--hero-atmosphere-small: url("../assets/ssh-vault-atmosphere-dark-mobile.webp");
+	--hero-text-scrim: rgb(16 18 23 / 85%);
+	--hero-dot: rgb(202 222 250 / 8%);
+	--app-glass: rgb(28 34 42 / 91%);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) {
+		--hero-atmosphere: url("../assets/ssh-vault-atmosphere-dark.webp");
+		--hero-atmosphere-small: url("../assets/ssh-vault-atmosphere-dark-mobile.webp");
+		--hero-text-scrim: rgb(16 18 23 / 85%);
+		--hero-dot: rgb(202 222 250 / 8%);
+		--app-glass: rgb(28 34 42 / 91%);
+	}
+}
+
+.has-hero-art {
+	position: relative;
+	isolation: isolate;
+}
+.has-hero-art::before {
+	position: absolute;
+	z-index: -1;
+	inset: 0 0 auto;
+	height: clamp(595px, 68vw, 890px);
+	background:
+		radial-gradient(circle, var(--hero-dot) 0.56px, transparent 0.86px) 0 0 /
+		4px 4px,
+		radial-gradient(
+			ellipse at 50% 34%,
+			var(--hero-text-scrim) 0%,
+			var(--hero-text-scrim) 22%,
+			transparent 78%
+		)
+		center / cover,
+		linear-gradient(
+			light-dark(rgb(250 250 248 / 21%), rgb(16 18 22 / 32%)),
+			light-dark(rgb(250 250 248 / 31%), rgb(16 18 22 / 43%))
+		),
+		var(--hero-atmosphere) center 29% / cover;
+	mask-image: linear-gradient(#000 39%, transparent 100%);
+	filter: saturate(0.66);
+	pointer-events: none;
+	content: "";
+}
+.has-hero-art .hero {
+	padding-top: clamp(1.25rem, 4vw, 3.65rem);
+}
+.has-hero-art .appearance {
+	background: light-dark(rgb(255 255 255 / 73%), rgb(14 17 24 / 80%));
+	color: var(--ink);
+	border-radius: 999px;
+}
+.has-hero-art .hero h1 {
+	margin-top: 0;
+}
+.has-hero-art .hero-actions {
+	margin-top: 1.15rem;
+}
+
+.art-stage-hero,
+.art-stage-detail,
+.art-stage-vault {
+	--panel-light: light-dark(rgb(249 250 250 / 44%), rgb(26 30 40 / 51%));
+	--panel-shade: light-dark(rgb(163 184 212 / 49%), rgb(17 24 39 / 60%));
+	background:
+		linear-gradient(144deg, var(--panel-light), var(--panel-shade)),
+		var(--panel-photo) var(--art-position, 50% 52%) / cover var(--stage);
+}
+.art-stage-hero::before,
+.art-stage-detail::before,
+.art-stage-vault::before {
+	position: absolute;
+	z-index: -1;
+	inset: 0;
+	background:
+		radial-gradient(circle, var(--art-dot-dark) 0.65px, transparent 1px) 0 0 /
+		4px 4px,
+		radial-gradient(circle, var(--art-dot-light) 0.46px, transparent 0.85px) 2px
+		2px / 4px 4px;
+	pointer-events: none;
+	content: "";
+}
+.art-stage-hero {
+	--art-position: 45% 49%;
+	border-color: light-dark(rgb(33 68 129 / 24%), rgb(210 221 245 / 18%));
+}
+.chapter-split .art-stage-detail {
+	--art-position: 71% 40%;
+}
+.chapter-wide .art-stage-detail {
+	--art-position: 50% 68%;
+}
+.chapter-pair > :first-child .art-stage-detail {
+	--art-position: 25% 47%;
+	--panel-light: light-dark(rgb(251 229 207 / 57%), rgb(49 32 34 / 54%));
+}
+.chapter-pair > :last-child .art-stage-detail {
+	--art-position: 82% 64%;
+	--panel-light: light-dark(rgb(201 226 239 / 51%), rgb(24 41 57 / 55%));
+}
+.art-stage-vault {
+	--art-position: 52% 18%;
+	--panel-light: light-dark(rgb(230 240 249 / 62%), rgb(28 37 55 / 50%));
+}
+
+.art-stage-hero .app-window,
+.chapter-wide .app-window,
+.transfer-window {
+	background: var(--app-glass);
+	backdrop-filter: blur(16px);
+	box-shadow:
+		0 25px 52px -11px rgb(7 15 34 / 41%),
+		0 0 0 1px rgb(242 245 255 / 13%);
+}
+.art-stage-hero .terminal-overlay {
+	border-color: rgb(206 225 254 / 29%);
+	background: rgb(15 22 34 / 94%);
+	backdrop-filter: blur(18px);
+	box-shadow: 0 21px 36px -5px rgb(9 13 27 / 62%);
+}
+@media (max-width: 760px) {
+	.has-hero-art::before {
+		--hero-atmosphere: var(--hero-atmosphere-small);
+	}
+	.art-stage {
+		--panel-photo: var(--panel-photo-small);
+	}
+}
+@media (max-width: 555px) {
+	.has-hero-art::before {
+		background-position:
+			center,
+			center,
+			center,
+			47% 7%;
+	}
+	.has-hero-art .hero {
+		padding-top: 0.72rem;
+	}
+}

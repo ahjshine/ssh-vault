@@ -1,0 +1,181 @@
+.hero-motion {
+	position: relative;
+	display: grid;
+	width: 100%;
+	min-height: clamp(12rem, 22vw, 18rem);
+	place-items: center;
+	--hero-cycle: 13s;
+	--hero-play-state: running;
+	--hero-ease: cubic-bezier(0.24, 0.72, 0.22, 1);
+}
+.hero-motion[data-motion="paused"] {
+	--hero-play-state: paused;
+}
+.hero-motion-scenes {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	pointer-events: none;
+}
+.hero-motion-scene {
+	--hero-delay: 2.7s;
+	display: grid;
+	grid-area: 1 / 1;
+	width: 100%;
+	justify-items: center;
+	gap: clamp(0.35rem, 0.8vw, 0.65rem);
+	opacity: 0;
+}
+.hero-motion-scene:nth-child(2) {
+	--hero-delay: 5.55s;
+}
+.hero-motion-scene:nth-child(3) {
+	--hero-delay: 8.4s;
+}
+.hero-motion-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.55rem;
+	color: var(--body);
+	font-size: clamp(0.82rem, 1.55vw, 1.11rem);
+	font-weight: 630;
+}
+.hero-motion-label::before {
+	width: 0.36rem;
+	height: 0.36rem;
+	border-radius: 50%;
+	background: var(--accent);
+	content: "";
+}
+.hero-motion-sample {
+	position: relative;
+	isolation: isolate;
+	font-size: clamp(2.7rem, 7.3vw, 6.25rem);
+	font-weight: 700;
+	line-height: 1.06;
+	letter-spacing: -0.068em;
+	white-space: nowrap;
+}
+.hero-motion-sample::before {
+	position: absolute;
+	z-index: -1;
+	inset: 0.06em -0.13em 0;
+	border: 1px solid light-dark(#bacfe9, #436387);
+	border-radius: 0.15em;
+	background: light-dark(rgb(205 224 249 / 73%), rgb(51 79 112 / 70%));
+	transform-origin: 0 50%;
+	opacity: 0;
+	content: "";
+}
+.hero-motion-command {
+	font-size: clamp(2.15rem, 6.3vw, 5.2rem);
+}
+.hero-motion-command b {
+	color: var(--accent);
+}
+.hero-motion-detail {
+	color: var(--muted);
+	font: 520 clamp(0.75rem, 1.5vw, 1.025rem) / 1.45 var(--mono);
+}
+
+.hero-motion[data-motion] .hero-motion-title {
+	animation-name: hero-headline;
+}
+.hero-motion[data-motion] .hero-motion-scene {
+	animation-name: hero-sample;
+}
+.hero-motion[data-motion] .hero-motion-sample::before {
+	animation-name: hero-highlight;
+}
+.hero-motion[data-motion] .hero-motion-title,
+.hero-motion[data-motion] .hero-motion-scene,
+.hero-motion[data-motion] .hero-motion-sample::before {
+	animation-timing-function: var(--hero-ease);
+	animation-duration: var(--hero-cycle);
+	animation-iteration-count: infinite;
+	animation-fill-mode: both;
+	animation-play-state: var(--hero-play-state);
+	will-change: transform, opacity;
+}
+.hero-motion[data-motion] .hero-motion-scene,
+.hero-motion[data-motion] .hero-motion-sample::before {
+	animation-delay: var(--hero-delay);
+}
+@keyframes hero-headline {
+	0%,
+	18.8%,
+	88.6%,
+	100% {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+	20.3% {
+		opacity: 0;
+		transform: translate3d(0, -0.6rem, 0);
+	}
+	20.4%,
+	86.4% {
+		opacity: 0;
+		transform: translate3d(0, 0.78rem, 0);
+	}
+}
+@keyframes hero-sample {
+	0% {
+		opacity: 0;
+		transform: translate3d(0, 0.78rem, 0);
+	}
+	2.1%,
+	19.3% {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+	20.65%,
+	100% {
+		opacity: 0;
+		transform: translate3d(0, -0.6rem, 0);
+	}
+}
+@keyframes hero-highlight {
+	0%,
+	5% {
+		opacity: 0;
+		transform: scaleX(0.85);
+	}
+	8.8%,
+	15.6% {
+		opacity: 1;
+		transform: scaleX(1);
+	}
+	18.6%,
+	100% {
+		opacity: 0;
+		transform: scaleX(1);
+	}
+}
+
+.hero-motion-toggle {
+	position: absolute;
+	inset: auto clamp(0rem, 1.2vw, 1rem) 0 auto;
+	display: grid;
+	width: 44px;
+	height: 44px;
+	place-items: center;
+	border: 1px solid var(--line);
+	border-radius: 50%;
+	color: var(--body);
+	background: var(--raised);
+	cursor: pointer;
+}
+.hero-motion-toggle:hover {
+	color: var(--ink);
+	background: var(--surface);
+}
+.hero-motion-toggle[hidden],
+.hero-pause-icon,
+.hero-motion[data-motion="running"] .hero-play-icon {
+	display: none;
+}
+.hero-motion[data-motion="running"] .hero-pause-icon {
+	display: inline-flex;
+}

@@ -19,16 +19,46 @@ export function Hero({ release }: { release?: WindowsRelease }) {
 	return (
 		<section className="hero container" aria-labelledby="hero-title">
 			<div className="hero-intro">
-				<div className="hero-meta">
-					<Icon name="windows" />
-					{product.platform}
-					{release && <a href="#download">v{release.version}</a>}
+				<div className="hero-motion" data-hero-motion>
+					<h1 id="hero-title" className="hero-motion-title">
+						Your servers.
+						<br />
+						One local vault.
+					</h1>
+					<div className="hero-motion-scenes" aria-hidden="true">
+						<div className="hero-motion-scene">
+							<span className="hero-motion-label">Saved connection</span>
+							<span className="hero-motion-sample">atlas-prod</span>
+							<span className="hero-motion-detail">atlas.example</span>
+						</div>
+						<div className="hero-motion-scene">
+							<span className="hero-motion-label">SSH session connected</span>
+							<code className="hero-motion-sample hero-motion-command">
+								<b>ops@atlas</b>:~$
+							</code>
+							<span className="hero-motion-detail">SSH · port 22</span>
+						</div>
+						<div className="hero-motion-scene">
+							<span className="hero-motion-label">SFTP transfer complete</span>
+							<span className="hero-motion-sample">release.zip</span>
+							<span className="hero-motion-detail">This PC → atlas-prod</span>
+						</div>
+					</div>
+					<button
+						type="button"
+						className="hero-motion-toggle"
+						aria-label="Play hero animation"
+						data-hero-toggle
+						hidden
+					>
+						<span className="hero-play-icon">
+							<Icon name="play" />
+						</span>
+						<span className="hero-pause-icon">
+							<Icon name="pause" />
+						</span>
+					</button>
 				</div>
-				<h1 id="hero-title">
-					Your servers.
-					<br />
-					One local vault.
-				</h1>
 				<p>
 					An SSH client for Windows with saved servers, a tabbed terminal, and
 					an encrypted vault on your PC.

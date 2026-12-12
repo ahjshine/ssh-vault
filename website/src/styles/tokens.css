@@ -21,7 +21,6 @@
 	--stage: light-dark(#e7eff8, #1b283b);
 	--stage-light: light-dark(#f2f6fc, #10161f);
 	--stage-mid: light-dark(#cbdcf4, #283d59);
-	--grid-line: light-dark(rgb(42 86 145 / 9%), rgb(151 191 255 / 8%));
 	--gutter: clamp(1rem, 4.25vw, 4rem);
 	--width: 78rem;
 	--section-space: clamp(4.75rem, 10vw, 9rem);

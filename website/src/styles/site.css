@@ -312,50 +312,6 @@ summary::-webkit-details-marker {
 	justify-items: center;
 	text-align: center;
 }
-.hero-intro::before {
-	position: absolute;
-	z-index: -1;
-	inset: -4rem 0 -1.2rem;
-	background: radial-gradient(
-		ellipse at 42% 53%,
-		light-dark(rgb(211 226 247 / 43%), rgb(31 54 88 / 33%)),
-		transparent 66%
-	);
-	pointer-events: none;
-	content: "";
-}
-.hero-meta {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 0.45rem;
-	min-height: 30px;
-	max-width: 100%;
-	border: 1px solid var(--line);
-	border-radius: 999px;
-	padding-inline: 0.65rem;
-	color: var(--body);
-	background: var(--raised);
-	font-size: 0.75rem;
-	font-weight: 600;
-}
-.hero-meta .icon {
-	margin-right: 0.13rem;
-	color: var(--accent);
-}
-.hero-meta a {
-	min-height: 24px;
-	display: inline-flex;
-	align-items: center;
-	margin-left: 0.05rem;
-	border-left: 1px solid var(--line);
-	padding-left: 0.52rem;
-	color: var(--accent);
-	text-decoration: none;
-}
-.hero-meta a:hover {
-	text-decoration: underline;
-}
 .hero h1 {
 	margin-top: 1.2rem;
 	font-size: clamp(2.6rem, 7.1vw, 6rem);
@@ -417,45 +373,12 @@ summary::-webkit-details-marker {
 	min-height: clamp(390px, 44vw, 548px);
 	border-color: var(--window-line);
 	border-radius: clamp(1.2rem, 3.2vw, 2.35rem);
-	background:
-		radial-gradient(ellipse at 12% 95%, var(--stage-light), transparent 48%),
-		radial-gradient(ellipse at 79% 4%, var(--stage-mid), transparent 65%),
-		linear-gradient(135deg, var(--stage-light), var(--stage));
-}
-.art-stage-hero::before,
-.art-stage-detail::before {
-	position: absolute;
-	z-index: -1;
-	inset: 0;
-	background-image:
-		linear-gradient(var(--grid-line) 1px, transparent 1px),
-		linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-	background-size: 35px 35px;
-	mask-image: radial-gradient(ellipse at 62% 43%, #000, transparent 89%);
-	content: "";
-}
-.art-stage-hero::after {
-	position: absolute;
-	z-index: -1;
-	top: -65%;
-	left: 24%;
-	width: 115%;
-	height: 150%;
-	border-radius: 50%;
-	box-shadow:
-		0 0 0 1px var(--grid-line),
-		0 0 0 46px var(--grid-line),
-		0 0 0 47px var(--stage-light);
-	transform: rotate(-24deg);
-	opacity: 0.63;
-	content: "";
 }
 .art-stage-detail {
 	display: grid;
 	place-items: center;
 	min-height: 332px;
 	padding: clamp(1rem, 3vw, 2.4rem);
-	background: linear-gradient(145deg, var(--stage-light), var(--stage));
 }
 
 .app-window,
@@ -830,10 +753,6 @@ summary::-webkit-details-marker {
 	max-width: 38rem;
 	margin-bottom: 1.6rem;
 }
-.chapter-wide .art-stage-detail {
-	justify-items: center;
-	background: linear-gradient(150deg, var(--surface), var(--stage));
-}
 .chapter-wide .app-window {
 	max-width: 58rem;
 }
@@ -1018,11 +937,6 @@ kbd {
 	place-items: center;
 	min-height: 315px;
 	padding: 1.38rem;
-	background: radial-gradient(
-		ellipse at 30% 15%,
-		var(--window),
-		var(--stage) 89%
-	);
 }
 .vault-diagram {
 	display: grid;

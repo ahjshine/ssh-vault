@@ -1,4 +1,3 @@
-export const siteUrl = "https://ahjshine.github.io/ssh-vault/";
 export const githubUrl = "https://github.com/ahjshine/ssh-vault";
 export const releaseListUrl = `${githubUrl}/releases`;
 const docs = `${githubUrl}/blob/main/docs`;

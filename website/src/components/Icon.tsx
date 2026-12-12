@@ -96,6 +96,8 @@ const shapes = {
 	minimize: <path d="M6 12h12" />,
 	maximize: <rect x="6" y="6" width="12" height="12" rx="1" />,
 	check: <path d="m5 12 4 4L19 6" />,
+	play: <path d="m9 5 11 7-11 7V5Z" />,
+	pause: <path d="M9 5v14m6-14v14" />,
 	bolt: <path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z" />,
 } satisfies Record<string, ReactNode>;
 

@@ -59,10 +59,29 @@ Installer SHA-256
 b685f1a038183f8b18ee31324912bfbee212d2c200933fb1d0bd2a86c64a44fc
 ```
 
-## Live Pages deployment
+## Initial project Pages deployment
 
-The repository homepage points to [ahjshine.github.io/ssh-vault](https://ahjshine.github.io/ssh-vault/). GitHub Pages publishes the root of `gh-pages` over HTTPS, with HTTP redirected to HTTPS. The final Pages build serves commit `03b34a5`. [Pages deployment](https://github.com/ahjshine/ssh-vault/actions/runs/48942244008)
+The first deployment used [the project Pages URL](https://ahjshine.github.io/ssh-vault/). GitHub Pages publishes the root of `gh-pages` over HTTPS, with HTTP redirected to HTTPS. That project build served commit `03b34a5`. [Pages deployment](https://github.com/ahjshine/ssh-vault/actions/runs/48942244008)
 
 The live Chromium check opened the home page in both themes at 1440 and 390 pixels, with no failed requests. A click on the Windows CTA started an attachment named `SSHVault-Setup-2.3.0.exe`. All seven site scenarios passed on the production URL. Storybook built and all nine stories passed the component smoke and axe checks. The staged site passed a pattern scan for common token and private-key formats and a filename check for vault, key, and executable files.
 
-Lighthouse 13.8.0 on the final Pages deployment reported 100 performance, 100 accessibility, 100 best practices and 92 SEO in both mobile and desktop lab runs. LCP was 0.9 s on mobile and 0.5 s on desktop. CLS was 0.020 and 0.002 respectively. The SEO check requested robots.txt at the origin root, which returned a GitHub 404. The project-level robots.txt and sitemap returned HTTP 200. Custom response headers remain under GitHub Pages control. These are lab measurements.
+Lighthouse 13.8.0 on the initial project deployment reported 100 performance, 100 accessibility, 100 best practices and 92 SEO in both mobile and desktop lab runs. LCP was 0.9 s on mobile and 0.5 s on desktop. CLS was 0.020 and 0.002 respectively. The SEO check requested robots.txt at the origin root, which returned a GitHub 404. The project-level robots.txt and sitemap returned HTTP 200. Custom response headers remain under GitHub Pages control. These are lab measurements.
+
+
+## Branded site and motion redesign
+
+The production hostname moved to [getsshvault.github.io](https://getsshvault.github.io/). GitHub had already assigned the shorter ssh-vault and sshvault organization names. The old project Pages address routes to the new hostname. The application repository homepage points there as well. The app release remains the source of the verified Windows installer.
+
+The redesign uses two original dithered atmosphere plates and a prismatic illustration texture. The CSS layers a second, offset dot pattern over the image stages. Mobile uses 800-pixel image exports. The top of the hero leads with the headline and animated demo. The download section carries Windows requirements and release version. [Artwork and generation prompts](artwork.md)
+
+The supplied 27-second reference showed a gradient backdrop, samples changing in place, and selection highlights. The current 13-second sequence uses those motion cues for original demonstrations of a saved host, an SSH connection, and an SFTP transfer. The text is rendered as HTML, and the browser schedules transform and opacity animations at its available display cadence. The animation uses the normal theme tokens and has a keyboard-accessible play and pause control. Reduced motion shows the still headline by default. The reference recording was inspected privately.
+
+The latest visual pass lowered the saturation of the hero plate and reduced the opacity of the screen-printed dots. Broader neutral washes keep the illustrations readable in both themes while leaving color around their edges.
+
+Local Chromium headless sampling at 1440px dark and 390px light measured a 59.9 fps median animation-frame callback cadence (16.8 ms p95) across 120 intervals per view. The browser used seven CSS animations, with only opacity and transform in the keyframes. The page made no media-file requests in those runs. High-refresh behavior is browser- and display-dependent.
+
+The native version passed all eight local browser scenarios, including pause, theme changes, and reduced motion. The current source also passed type checking, lint, the dependency audit, and the nine Storybook smoke checks.
+
+The final branded Pages deployment served the native animation. All eight site scenarios passed against the live origin. Live Chrome sampled a 59.9 fps median cadence with a 16.7 ms p95 at 1440px dark and 390px light. The play/pause control and the Windows installer link passed in both viewports, and no MP4 or WebM was requested. The former MP4 URL returned 404. [Native animation Pages build](https://github.com/getsshvault/getsshvault.github.io/actions/runs/48944958444)
+
+Mobile Lighthouse 13.8.0 reported 100 performance, 100 accessibility, 100 best practices, and 92 SEO. LCP was 1.4 seconds and CLS was 0.018. Lighthouse's DevTools fetch of robots.txt was blocked by the page CSP, which disallows document fetches. A direct unauthenticated request to the root robots.txt returned HTTP 200 as plain text and advertised the verified sitemap. These are lab observations.

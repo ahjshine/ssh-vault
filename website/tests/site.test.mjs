@@ -3,9 +3,9 @@ import { after, before, test } from "node:test";
 import axe from "axe-core";
 import { chromium } from "playwright";
 
-const base = new URL(
-	process.env.SITE_URL ?? "http://127.0.0.1:4321/ssh-vault/",
-);
+const base = new URL(process.env.SITE_URL ?? "http://127.0.0.1:4321/");
+const expectedCanonical =
+	process.env.SITE_CANONICAL ?? "https://getsshvault.github.io/";
 const releaseOrigin =
 	"https://github.com/ahjshine/ssh-vault/releases/download/";
 const expectedInstaller = process.env.WINDOWS_INSTALLER_URL;
@@ -228,6 +228,74 @@ test("content works without scripts and appearance works when storage is blocked
 	}
 });
 
+test("the native hero plays, pauses, and respects reduced motion", async () => {
+	const page = await browser.newPage({
+		viewport: { width: 390, height: 844 },
+		colorScheme: "dark",
+		reducedMotion: "reduce",
+	});
+	try {
+		await page.goto(base.href);
+		const motion = page.locator("[data-hero-motion]");
+		assert.equal(await motion.getAttribute("data-motion"), null);
+		assert.equal(
+			await motion.locator("h1").evaluate((el) => getComputedStyle(el).opacity),
+			"1",
+		);
+		assert.equal(
+			await page.locator("video, .hero-emblem, .hero-meta").count(),
+			0,
+		);
+
+		await page.getByRole("button", { name: "Play hero animation" }).click();
+		assert.equal(await motion.getAttribute("data-motion"), "running");
+		const keyframes = await motion.evaluate((el) =>
+			el
+				.getAnimations({ subtree: true })
+				.flatMap((animation) => animation.effect.getKeyframes()),
+		);
+		assert.ok(keyframes.length > 0);
+		for (const frame of keyframes) {
+			assert.ok(
+				Object.keys(frame).every((property) =>
+					[
+						"transform",
+						"opacity",
+						"offset",
+						"computedOffset",
+						"easing",
+						"composite",
+					].includes(property),
+				),
+			);
+		}
+
+		await page.getByRole("button", { name: "Pause hero animation" }).click();
+		assert.equal(await motion.getAttribute("data-motion"), "paused");
+		await page.waitForFunction(() =>
+			document
+				.querySelector("[data-hero-motion]")
+				.getAnimations({ subtree: true })
+				.every((animation) => animation.playState === "paused"),
+		);
+		await page
+			.getByRole("combobox", { name: "Appearance" })
+			.selectOption("light");
+		assert.equal(await motion.getAttribute("data-motion"), "paused");
+
+		await page.emulateMedia({ reducedMotion: "no-preference" });
+		await page.locator('[data-hero-motion][data-motion="running"]').waitFor();
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.locator("[data-hero-motion]:not([data-motion])").waitFor();
+		assert.equal(
+			await motion.locator("h1").evaluate((el) => getComputedStyle(el).opacity),
+			"1",
+		);
+	} finally {
+		await page.close();
+	}
+});
+
 test("download buttons resolve to one installer when published and expose its checksum", async () => {
 	const page = await browser.newPage();
 	try {
@@ -278,7 +346,7 @@ test("canonical, index files, and 404 navigation resolve under the Pages project
 		const canonical = await page
 			.locator('link[rel="canonical"]')
 			.getAttribute("href");
-		assert.equal(canonical, "https://ahjshine.github.io/ssh-vault/");
+		assert.equal(canonical, expectedCanonical);
 		for (const path of [
 			"robots.txt",
 			"sitemap.xml",
@@ -288,10 +356,10 @@ test("canonical, index files, and 404 navigation resolve under the Pages project
 			const response = await page.request.get(new URL(path, base).href);
 			assert.equal(response.status(), 200, path);
 		}
-		assert.match(
-			await (await page.request.get(new URL("sitemap.xml", base).href)).text(),
-			/<loc>https:\/\/ahjshine\.github\.io\/ssh-vault\/<\/loc>/,
-		);
+		const sitemap = await (
+			await page.request.get(new URL("sitemap.xml", base).href)
+		).text();
+		assert.ok(sitemap.includes(`<loc>${expectedCanonical}</loc>`));
 		await page.goto(new URL("404.html", base).href);
 		assert.ok(
 			await page.getByRole("heading", { name: "Page not found." }).isVisible(),

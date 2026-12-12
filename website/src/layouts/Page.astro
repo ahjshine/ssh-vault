@@ -1,6 +1,8 @@
 ---
-import { product, siteUrl } from "../content/product";
+import { product } from "../content/product";
 import "../styles/site.css";
+import "../styles/artwork.css";
+import "../styles/motion.css";
 
 interface Props {
   title: string;
@@ -10,6 +12,7 @@ interface Props {
 
 const { title, description = product.description, home = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const siteUrl = new URL(import.meta.env.BASE_URL, Astro.site);
 const socialImage = new URL("social-card.png", siteUrl);
 const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'";
 ---
@@ -24,14 +27,14 @@ const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 's
     <meta name="color-scheme" content="light dark" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {home ? <link rel="canonical" href={siteUrl} /> : <meta name="robots" content="noindex" />}
+    {home ? <link rel="canonical" href={siteUrl.href} /> : <meta name="robots" content="noindex" />}
     <link rel="icon" href={`${base}/vault.svg`} type="image/svg+xml" />
     {home && (
       <>
         <meta property="og:type" content="website" />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
-        <meta property="og:url" content={siteUrl} />
+        <meta property="og:url" content={siteUrl.href} />
         <meta property="og:image" content={socialImage.href} />
         <meta property="og:image:alt" content="SSH Vault. Your servers. One local vault." />
         <meta property="og:image:width" content="1200" />
@@ -41,9 +44,10 @@ const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 's
     )}
     <script is:inline src={`${base}/theme.js`}></script>
     <script is:inline src={`${base}/site.js`} defer></script>
+    {home && <script is:inline src={`${base}/hero.js`} defer></script>}
     <slot name="head" />
   </head>
-  <body id="top">
+  <body id="top" class:list={{ "has-hero-art": home }}>
     <a class="skip-link" href="#main">Skip to main content</a>
     <slot />
   </body>
