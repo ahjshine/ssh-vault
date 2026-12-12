@@ -34,13 +34,28 @@ Compress-Archive -Path "$portable\*" -DestinationPath $zip
 Remove-Item $portable -Recurse -Force
 
 # Installer
-$iscc = @("$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
-          "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+$iscc = foreach ($base in @(${env:ProgramFiles(x86)}, $env:ProgramFiles, "$env:LOCALAPPDATA\Programs")) {
+    foreach ($major in @(7, 6)) {
+        $candidate = Join-Path $base "Inno Setup $major\ISCC.exe"
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $candidate }
+    }
+}
+$iscc = $iscc | Select-Object -First 1
+if (-not $iscc) {
+    # Chocolatey exposes the compiler as a shim, including when it uses a custom install directory.
+    $iscc = Get-Command ISCC.exe -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1 -ExpandProperty Source
+}
 if ($iscc) {
     & $iscc "/DAppVersion=$version" packaging\installer.iss
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+    if (-not (Test-Path -LiteralPath "dist\installer\SSHVault-Setup-$version.exe" -PathType Leaf)) {
+        throw "Inno Setup did not produce SSHVault-Setup-$version.exe"
+    }
+} elseif ($env:GITHUB_ACTIONS -eq "true") {
+    throw "Inno Setup compiler not found. The GitHub build requires the Windows installer."
 } else {
-    Write-Warning "Inno Setup 6 not found: installer not built (portable ZIP and app folder are ready)."
+    Write-Warning "Inno Setup compiler not found: installer not built (portable ZIP and app folder are ready)."
 }
 
 # Checksums
