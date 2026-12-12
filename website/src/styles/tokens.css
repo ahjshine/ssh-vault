@@ -1,0 +1,38 @@
+:root {
+	color-scheme: light dark;
+	--canvas: light-dark(#fafaf8, #10100f);
+	--surface: light-dark(#f4f4f0, #181817);
+	--raised: light-dark(#fff, #20201e);
+	--ink: light-dark(#10110f, #f5f5f2);
+	--body: light-dark(#50534f, #bfc1ba);
+	--muted: light-dark(#60645e, #a9ada5);
+	--line: light-dark(#dfdfd8, #343733);
+	--line-strong: light-dark(#bcbfb7, #535850);
+	--primary: light-dark(#111312, #f5f5f2);
+	--primary-text: light-dark(#fff, #10100f);
+	--accent: light-dark(#1552a4, #91bbff);
+	--accent-soft: light-dark(#e7f0fd, #213750);
+	--brand: #0a64d6;
+	--focus: light-dark(#1552a4, #9cc5ff);
+	--shadow: light-dark(rgb(22 32 51 / 14%), rgb(0 0 0 / 44%));
+	--window: light-dark(#fff, #1c222a);
+	--window-soft: light-dark(#f6f8fb, #232a34);
+	--window-line: light-dark(#e1e6ee, #353e4a);
+	--stage: light-dark(#e7eff8, #1b283b);
+	--stage-light: light-dark(#f2f6fc, #10161f);
+	--stage-mid: light-dark(#cbdcf4, #283d59);
+	--grid-line: light-dark(rgb(42 86 145 / 9%), rgb(151 191 255 / 8%));
+	--gutter: clamp(1rem, 4.25vw, 4rem);
+	--width: 78rem;
+	--section-space: clamp(4.75rem, 10vw, 9rem);
+	--radius: 1.5rem;
+	--small-radius: 0.7rem;
+	--mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+:root[data-theme="light"] {
+	color-scheme: light;
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+}

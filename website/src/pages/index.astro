@@ -1,0 +1,31 @@
+---
+import Page from "../layouts/Page.astro";
+import { SiteHeader } from "../components/SiteHeader";
+import { DownloadSection, FAQ, Features, Hero, SiteFooter, TrustSection } from "../components/Sections";
+import { product, siteUrl } from "../content/product";
+import { release } from "../content/release";
+
+const software = release && {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: product.name,
+  description: product.description,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Windows 10 x64, Windows 11 x64",
+  softwareVersion: release.version,
+  downloadUrl: release.installer.url,
+  url: siteUrl,
+};
+---
+<Page title="SSH Vault — SSH client for Windows" home>
+  {software && <script slot="head" type="application/ld+json" set:html={JSON.stringify(software).replace(/</g, "\\u003c")} />}
+  <SiteHeader release={release} />
+  <main id="main" tabindex="-1">
+    <Hero release={release} />
+    <Features />
+    <TrustSection />
+    <DownloadSection release={release} />
+    <FAQ release={release} />
+  </main>
+  <SiteFooter release={release} />
+</Page>

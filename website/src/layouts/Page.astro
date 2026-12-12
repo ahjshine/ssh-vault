@@ -1,0 +1,50 @@
+---
+import { product, siteUrl } from "../content/product";
+import "../styles/site.css";
+
+interface Props {
+  title: string;
+  description?: string;
+  home?: boolean;
+}
+
+const { title, description = product.description, home = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const socialImage = new URL("social-card.png", siteUrl);
+const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    {import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={csp} />}
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {home ? <link rel="canonical" href={siteUrl} /> : <meta name="robots" content="noindex" />}
+    <link rel="icon" href={`${base}/vault.svg`} type="image/svg+xml" />
+    {home && (
+      <>
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={siteUrl} />
+        <meta property="og:image" content={socialImage.href} />
+        <meta property="og:image:alt" content="SSH Vault. Your servers. One local vault." />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
+    <script is:inline src={`${base}/theme.js`}></script>
+    <script is:inline src={`${base}/site.js`} defer></script>
+    <slot name="head" />
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <slot />
+  </body>
+</html>
