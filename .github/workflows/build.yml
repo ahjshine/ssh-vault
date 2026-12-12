@@ -1,0 +1,64 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest tests -v --junitxml=test-results.xml
+      - name: Install Inno Setup (if the runner image lacks it)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build app, portable ZIP and installer
+        shell: pwsh
+        run: ./packaging/build.ps1 -Python python -SkipTests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ssh-vault-windows
+          path: |
+            dist/*.zip
+            dist/installer/*.exe
+            dist/SHA256SUMS.txt
+            test-results.xml
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ssh-vault-windows
+      - name: Draft release (unsigned build)
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          body: |
+            Unsigned build: Windows SmartScreen will warn when you run the installer. Verify the download with SHA256SUMS.txt.
+          files: |
+            *.zip
+            installer/*.exe
+            SHA256SUMS.txt
