@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ssh-vault"
+version = "2.3.0"
+description = "SSH Vault - local encrypted SSH credential manager for Windows"
+requires-python = ">=3.10"
+dependencies = [
+    "cryptography>=44",
+    "paramiko>=3.4",
+    "pyte>=0.8",
+    "PySide6-Essentials>=6.6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyinstaller>=6.6"]
+
+[project.scripts]
+sv = "sshvault.cli:main"
+
+[project.gui-scripts]
+sshvault = "sshvault.app:main"
+
+[tool.setuptools.packages.find]
+include = ["sshvault*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
