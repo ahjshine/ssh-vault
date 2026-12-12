@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import sys
+import sysconfig
 from pathlib import Path
 
 from . import APP_ID
@@ -57,9 +58,12 @@ def cli_command() -> list[str]:
     if is_frozen():
         return [str(app_dir() / "sv.exe")]
     py = Path(sys.executable)
-    exe = py.parent / "sv.exe"  # pip entry point in a dev install
-    if exe.exists():
-        return [str(exe)]
+    # pip installs entry points in Scripts on Windows, even when python.exe is elsewhere.
+    scripts = Path(sysconfig.get_path("scripts"))
+    launcher = "sv.exe" if os.name == "nt" else "sv"
+    for exe in (scripts / launcher, py.parent / launcher):
+        if exe.is_file():
+            return [str(exe)]
     if py.name.lower() == "pythonw.exe":
         py = py.with_name("python.exe")
     return [str(py), "-m", "sshvault.cli"]

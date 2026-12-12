@@ -194,9 +194,12 @@ def run(s: Server, sec: ServerSecrets, known_hosts: Path, timeout: int = 10, kee
             agent = PipeAgent(keys)
             env["SSH_AUTH_SOCK"] = agent.start()
         if s.auth_type != AUTH_INTERACTIVE:
+            askpass = paths.cli_command()
+            if len(askpass) != 1:
+                raise RuntimeError("The sv launcher is required for OpenSSH prompts. Install SSH Vault with pip or use the packaged build.")
             ask = _AskpassServer(passwords, single_server=jump is None)
             env.update(ask.env())
-            env["SSH_ASKPASS"] = paths.cli_command()[0]
+            env["SSH_ASKPASS"] = askpass[0]
             env["SSH_ASKPASS_REQUIRE"] = "force"
             env.setdefault("DISPLAY", "sshvault:0")
         args = build_args(s, sec, known_hosts, timeout, keepalive, tunnels or [], list(extra or []), jump)
