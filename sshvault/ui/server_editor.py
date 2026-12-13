@@ -287,12 +287,21 @@ class ServerEditor(QDialog):
         self.hk.addItem("Ask to confirm new servers, block changed keys", "confirm")
         self.hk.addItem("Strict: only connect if the key is already trusted", "strict")
         self.hk.setCurrentIndex(0 if o.host_key_policy != "strict" else 1)
+        self.session_limit = _opt_spin(1, 1440, "Use global limit", " min")
+        if o.session_minutes is not None:
+            self.session_limit.setValue(o.session_minutes)
+        self.integrated_only = QCheckBox("Block external terminals and sv for this server")
+        self.integrated_only.setChecked(o.integrated_only)
         cf.addRow("Timeout", self.timeout)
         cf.addRow("Keepalive", self.keepalive)
         cf.addRow("Retries", self.retries)
         cf.addRow("Jump host", self.jump)
         cf.addRow("Host key", self.hk)
-        lay.addWidget(Collapsible("Connection", con, expanded=bool(o.jump_alias)))
+        cf.addRow("Integrated session limit", self.session_limit)
+        cf.addRow("", self.integrated_only)
+        cf.addRow(label("The shortest global, server or jump host limit applies to new integrated connections. "
+                        "External terminals cannot enforce a time limit.", "muted", wrap=True))
+        lay.addWidget(Collapsible("Connection", con, expanded=bool(o.jump_alias or o.integrated_only or o.session_minutes)))
 
         # ---------------- session
         ses = QWidget(); sf = QFormLayout(ses); sf.setVerticalSpacing(10); sf.setContentsMargins(0, 0, 0, 0)
@@ -301,6 +310,13 @@ class ServerEditor(QDialog):
         self.method.addItem("Integrated terminal", "integrated")
         self.method.addItem("External terminal", "external")
         self.method.setCurrentIndex(max(0, self.method.findData(o.connection_method)))
+        def update_method(restricted):
+            if restricted:
+                self.method.setCurrentIndex(self.method.findData("integrated"))
+            self.method.setEnabled(not restricted)
+
+        update_method(o.integrated_only)
+        self.integrated_only.toggled.connect(update_method)
         self.term = QComboBox()
         self.term.addItem(f"Default ({TERMINALS[g.external_terminal]})", None)
         for k, v in TERMINALS.items():
@@ -462,6 +478,7 @@ class ServerEditor(QDialog):
                              retries=_spin_val(self.retries), connection_method=self.method.currentData(),
                              external_terminal=self.term.currentData(), remote_dir=self.remote_dir.text().strip(),
                              jump_alias=self.jump.currentData() or "", host_key_policy=self.hk.currentData(),
+                             integrated_only=self.integrated_only.isChecked(), session_minutes=_spin_val(self.session_limit),
                              terminal_font_size=_spin_val(self.font_size))
         s = Server(id=self.server.id if self.server else None, alias=self.alias.text().strip(),
                    name=self.name.text().strip(), host=self.host.text().strip(), port=self.port.value(),

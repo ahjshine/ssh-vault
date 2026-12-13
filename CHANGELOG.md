@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.4.0 — local access controls (2026-12-13)
+
+- Set maximum unlock and integrated session durations. A server or jump host can shorten the global limit.
+- Keep selected connections inside SSH Vault. End integrated sessions on lock, from the tray, or through
+  `sv lock --disconnect`. This interrupts transfers and closes tunnels. External OpenSSH sessions stay open.
+- Export verified, pseudonymised activity as JSON Lines. Full CSV remains available and contains sensitive data.
+- **Low severity, launch approval handling.** Stale GUI approvals could fall through to the normal terminal
+  policy. Lock now invalidates them. A cancelled handshake cannot restore a disconnected session.
+- Upgrade the app and CLI together. Reopen pending launch requests. No schema change. The new restrictions
+  and automatic disconnection are off by default. See the [user guide](docs/USER_GUIDE.md#8b-access-controls).
+
 ## 2.3.0 — security hardening (2026-12-11)
 
 Internal security audit; see docs/security/AUDIT_REPORT.md. No data migration.

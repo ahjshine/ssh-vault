@@ -1,5 +1,5 @@
 """SSH Vault - local encrypted SSH credential manager for Windows."""
 APP_NAME = "SSH Vault"
 APP_ID = "SSHVault"
-__version__ = "2.3.0"
+__version__ = "2.4.0"
 ORG = "SSH Vault"

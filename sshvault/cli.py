@@ -2,7 +2,7 @@
 
     sv list [text]        servers and their commands
     sv ping [alias...]    reachability check (TCP connect to the SSH port)
-    sv lock | sv unlock   lock the running app / ask it to unlock
+    sv lock [--disconnect] | sv unlock   lock the running app / ask it to unlock
     sv connect <alias>    connect in this terminal (what the per-server commands run)
     sv open               open the SSH Vault window
 """
@@ -109,8 +109,10 @@ def _ensure_app_running() -> bool:
 
 def cmd_lock(a) -> int:
     from .win import ipc
-    r = ipc.request("lock")
-    print("Vault locked." if r else f"{APP_NAME} is not running; the vault is locked.")
+    r = ipc.request("lock_disconnect" if a.disconnect else "lock")
+    if not r or not r.get("ok"):
+        return _err((r or {}).get("error", "no lock confirmation from SSH Vault. Check the tray app."))
+    print("Vault locked. Integrated sessions disconnected." if a.disconnect else "Vault locked.")
     return 0
 
 
@@ -140,6 +142,8 @@ def _launch_material(alias: str, ticket: str | None):
             s, sec, tunnels = server_from_record(r["server"])
             jump = server_from_record(r["jump"])[:2] if r.get("jump") else None
             return s, sec, tunnels, jump, r["timeout"], r["keepalive"], r["known_hosts"]
+    if ticket:
+        raise RuntimeError("Launch approval unavailable. Start a new connection from SSH Vault.")
     # App not running: unlock in this process only, nothing cached.
     ctx = _ctx()
     s = ctx.vault.get(alias)
@@ -157,11 +161,18 @@ def _launch_material(alias: str, ticket: str | None):
             ctx.log.add("unlock_failed", detail="terminal", level="warning")
     else:
         raise RuntimeError("too many wrong attempts.")
-    tgt = ctx.target_for(s)
+    try:
+        if ctx.vault.get(alias) != s:
+            raise RuntimeError("Server changed. Start a new connection.")
+        tgt = ctx.target_for(s, external=True)
+    except Exception:
+        ctx.log.add("access_denied", s.alias, "external launch blocked", "warning")
+        raise
+    finally:
+        ctx.vault.lock(notify=False)
     tunnels = [t for t in ctx.vault.list_tunnels(s.id) if t.auto_start] if ctx.settings.auto_start_tunnels else []
     jump = (tgt.jump.server, tgt.jump.secrets) if tgt.jump else None
     out = (s, tgt.secrets, tunnels, jump, tgt.timeout, tgt.keepalive, str(ctx.known_hosts_path))
-    ctx.vault.lock(notify=False)
     return out
 
 
@@ -243,7 +254,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("aliases", nargs="*")
     sp.add_argument("--timeout", type=float, default=3.0)
     sp.set_defaults(fn=cmd_ping)
-    sub.add_parser("lock", help="lock the vault in the running app").set_defaults(fn=cmd_lock)
+    sp = sub.add_parser("lock", help="lock the vault in the running app")
+    sp.add_argument("--disconnect", action="store_true", help="also end integrated sessions, transfers and tunnels")
+    sp.set_defaults(fn=cmd_lock)
     sub.add_parser("unlock", help="unlock the vault (in the app window)").set_defaults(fn=cmd_unlock)
     sub.add_parser("open", help="open the SSH Vault window").set_defaults(fn=cmd_open)
     sub.add_parser("quit", help="exit the running SSH Vault app").set_defaults(fn=cmd_quit)

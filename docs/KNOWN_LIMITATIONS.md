@@ -16,7 +16,9 @@
 
 - **Environment variables** set on a server are sent only by the integrated terminal (as SSH `env` requests; most
   servers accept only names listed in `AcceptEnv`). External terminals do not get them.
-- **Locking does not disconnect** open sessions or forwards; it only stops new access to secrets.
+- **Locking** keeps sessions open by default. Optional time limits and disconnect on lock apply only to
+  integrated connections. External OpenSSH sessions and remote processes can continue after a local lock.
+  Disconnect may leave partial file transfers. See [access controls](USER_GUIDE.md#8b-access-controls).
 - **Memory zeroization is best effort.** Python may keep copies of secrets in memory until they are reused.
 - **Activity log integrity**: detects edits and deletions in the middle of the log, not a full rewrite by software
   running as your own user, and not removal of the newest entries.

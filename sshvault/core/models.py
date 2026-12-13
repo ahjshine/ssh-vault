@@ -38,6 +38,8 @@ class ServerOptions:
     retries: int | None = None
     connection_method: str | None = None   # integrated | external
     external_terminal: str | None = None   # wt | powershell | cmd | gitbash | custom
+    integrated_only: bool = False
+    session_minutes: int | None = None
     remote_dir: str = ""
     jump_alias: str = ""
     host_key_policy: str = "confirm"        # confirm (ask on first use) | strict (must be trusted already)
@@ -186,6 +188,10 @@ def validate_server(s: Server) -> Server:
         v = getattr(o, name)
         if v is not None and not lo <= int(v) <= hi:
             raise ValidationError(f"{name.replace('_', ' ').capitalize()} must be between {lo} and {hi}.")
+    if type(o.integrated_only) is not bool:
+        raise ValidationError("Integrated-only access must be on or off.")
+    if o.session_minutes is not None and (type(o.session_minutes) is not int or not 1 <= o.session_minutes <= 1440):
+        raise ValidationError("The session limit must be between 1 and 1440 minutes.")
     if o.jump_alias and o.jump_alias.lower() == s.alias.lower():
         raise ValidationError("A server cannot be its own jump host.")
     if o.host_key_policy not in ("confirm", "strict"):

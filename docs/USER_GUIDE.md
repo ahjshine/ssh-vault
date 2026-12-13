@@ -92,8 +92,8 @@ time you connect to that server.
 
 ## 8. Lock, tray and startup
 
-- **Lock vault**: sidebar button, **Ctrl+L**, or tray > Lock Vault. Open sessions stay connected; everything else needs
-  the master password again.
+- **Lock vault**: sidebar button, **Ctrl+L**, or tray > Lock Vault. Open sessions stay connected by default.
+  Unlock again to use saved credentials.
 - The vault locks automatically after 15 minutes without keyboard/mouse activity and when you lock Windows
   (*Settings > Security*).
 - Closing or minimizing the window keeps SSH Vault in the tray. Use tray > **Exit** to quit.
@@ -112,6 +112,27 @@ time you connect to that server.
 5. Click **Change password**, then create a new backup when asked.
 
 After two wrong current passwords you must wait a few seconds before trying again.
+
+## 8b. Access controls
+
+Open **Settings > Security**. Each new limit is off by default. Pick a duration between 1 and 1,440 minutes.
+- **Maximum time unlocked** counts from unlock, even while you are active. The earlier of this deadline
+  and your existing inactivity limit locks the vault.
+- **Integrated session limit** starts when authentication succeeds. Opening another tab, SFTP view or
+  forward reuses the same connection and time remaining. At expiry the connection closes, including its
+  transfers and forwards. Reconnect to start a new session. Changes apply to new connections.
+- Turn on **Disconnect integrated sessions when the vault locks** to close them on every lock. For a
+  one-time disconnect use the tray's **Lock and disconnect…** or `sv lock --disconnect`, even if already locked.
+  Save your work first. A transfer interrupted by disconnect can leave a partial file.
+
+For a shorter limit, edit the server and expand **Connection**. The shortest enabled limit across global
+settings, the target and its jump hosts wins. For example, a 60-minute global limit, a 30-minute server
+limit and a 15-minute jump host limit give you 15 minutes.
+
+Enable **Block external terminals and sv for this server** to keep launches inside the app. This also
+blocks an external launch through a restricted jump host. Existing OpenSSH processes run independently.
+Local controls cannot revoke a remote credential or stop someone who controls your Windows account from
+changing these settings. [See the comparison with centrally managed access](HASHICORP_COMPARISON.md).
 
 ## 9. Terminal commands (optional)
 
@@ -143,7 +164,12 @@ Command Prompt, Windows Terminal or Git Bash. Open a **new** terminal window aft
 ## 11. Activity
 
 **Activity** lists connections, failures, unlocks, changes, imports and backups (never passwords or command output).
-**Verify integrity** checks that no entry was edited or removed from the middle of the log. *Export CSV…* saves it.
+**Verify integrity** checks for edits or removals inside the local chain.
+**Export redacted…** verifies the entire log and writes a new JSON Lines file, even when the view is filtered.
+It keeps the time, level, event type and a randomised label per server. The same server gets a different label
+on each export. No aliases or free-text details are included. Timing can still reveal patterns.
+Choose a new filename. If verification fails, investigate the original log before sharing anything.
+**Full CSV (sensitive)…** includes aliases and details. Review it before sharing.
 
 ## 12. Settings overview
 

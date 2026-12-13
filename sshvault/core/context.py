@@ -62,22 +62,25 @@ class AppContext:
             "timeout": o.connect_timeout or g.connect_timeout,
             "keepalive": g.keepalive if o.keepalive is None else o.keepalive,
             "retries": g.retries if o.retries is None else o.retries,
-            "method": o.connection_method or g.connection_method,
+            "method": "integrated" if o.integrated_only else o.connection_method or g.connection_method,
             "terminal": o.external_terminal or g.external_terminal,
             "font_size": o.terminal_font_size or g.terminal_font_size,
         }
 
-    def target_for(self, s: Server, _depth: int = 0):
+    def target_for(self, s: Server, _depth: int = 0, *, external: bool = False):
         from ..ssh.client import Target
         if _depth > 3:
             raise VaultError("Jump hosts are nested too deeply (or refer to each other).")
+        # Apply to every hop before releasing any material to an external client.
+        if external and s.options.integrated_only:
+            raise VaultError("This server or its jump host allows integrated connections only.")
         eff = self.effective(s)
         jump = None
         if s.options.jump_alias:
             js = self.vault.get(s.options.jump_alias)
             if js is None:
                 raise VaultError(f"Jump host '{s.options.jump_alias}' is not in the vault.")
-            jump = self.target_for(js, _depth + 1)
+            jump = self.target_for(js, _depth + 1, external=external)
         return Target(server=s, secrets=self.vault.get_secrets(s.id), timeout=eff["timeout"],
                       keepalive=eff["keepalive"], retries=eff["retries"], jump=jump)
 

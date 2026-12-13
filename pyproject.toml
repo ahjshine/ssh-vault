@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ssh-vault"
-version = "2.3.0"
+version = "2.4.0"
 description = "SSH Vault - local encrypted SSH credential manager for Windows"
 requires-python = ">=3.10"
 dependencies = [

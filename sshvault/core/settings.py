@@ -23,6 +23,7 @@ CHOICES = {
     "server_view": ("list", "table"),
 }
 RANGES = {
+    "max_unlock_minutes": (0, 1440), "max_session_minutes": (0, 1440),
     "font_size": (8, 16), "terminal_font_size": (7, 32), "scrollback": (500, 100000), "default_port": (1, 65535),
     "connect_timeout": (1, 300), "keepalive": (0, 3600), "retries": (0, 10), "auto_lock_minutes": (0, 1440),
     "clipboard_clear_seconds": (0, 600), "backup_retention": (1, 365), "health_check_minutes": (1, 1440),
@@ -65,6 +66,9 @@ class Settings:
     health_check_minutes: int = 10
     # Security
     auto_lock_minutes: int = 15
+    max_unlock_minutes: int = 0
+    max_session_minutes: int = 0
+    disconnect_on_lock: bool = False
     lock_on_session_lock: bool = True
     clipboard_clear_seconds: int = 20
     reveal_needs_master: bool = True

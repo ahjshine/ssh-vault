@@ -242,12 +242,20 @@ class SettingsPage(QWidget):
         f = self._form(v)
         self._spin(f, "auto_lock_minutes", "Lock after inactivity", 0, 1440, " min", "Never",
                    after=self.app.reset_idle)
+        cap = self._spin(f, "max_unlock_minutes", "Maximum time unlocked", 0, 1440, " min", "No limit",
+                         after=self.app.reset_idle)
+        cap.setKeyboardTracking(False)
+        self._spin(f, "max_session_minutes", "Integrated session limit", 0, 1440, " min", "No limit")
+        self._check(f, "disconnect_on_lock", "Disconnect integrated sessions when the vault locks")
         self._check(f, "lock_on_session_lock", "Lock when Windows is locked or I switch user")
         self._spin(f, "clipboard_clear_seconds", "Clear copied passwords after", 0, 600, " s", "Never")
         self._check(f, "reveal_needs_master", "Ask for the master password before showing a saved password")
         self._combo(f, "cli_access", "Terminal commands may use the unlocked vault",
-                    {"allow": "Yes", "confirm": "Ask me each time", "deny": "No (always ask for the master password)"})
+                    {"allow": "Yes", "confirm": "Ask me each time", "deny": "No access via the running app"})
         r = QHBoxLayout()
+        v.addWidget(label("The maximum unlock time runs even while you work. The session limit applies to new "
+                          "integrated connections, including transfers and tunnels. Disconnecting interrupts "
+                          "transfers. External OpenSSH sessions stay open.", "muted", wrap=True))
         r.addWidget(button("Change master password…", "key", slot=self.app.change_master))
         r.addWidget(button("Lock now", "lock", slot=self.app.lock))
         r.addStretch()
@@ -295,7 +303,7 @@ class SettingsPage(QWidget):
     def _command_line(self, v):
         v.addWidget(label("Optional: type a server's command (e.g. <b>webserver</b>) in PowerShell, Command Prompt, "
                           "Windows Terminal or Git Bash to connect. Also adds the <b>sv</b> tool "
-                          "(sv list, sv ping, sv lock, sv unlock). Existing commands are never overwritten.",
+                          "(sv list, sv ping, sv lock, sv lock --disconnect, sv unlock). Existing commands are never overwritten.",
                           wrap=True))
         f = self._form(v)
         self.cli_cb = QCheckBox("Enable terminal commands")

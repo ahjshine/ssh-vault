@@ -44,7 +44,16 @@ Exported `.vault` backups are protected by their own backup password and are una
   guarantee that no other copies exist (immutable `bytes` objects, the garbage collector, swap), so this is
   **best-effort zeroization**, not a guarantee.
 - Auto-lock after inactivity (Windows idle time), on Windows lock / user switch, via `sv lock`, tray or Ctrl+L.
-  Established SSH sessions stay open while locked (they no longer need the secrets).
+  The optional maximum unlock time also applies during continuous activity. Locking clears one-time launch
+  approvals. Expired, reused or mismatched approvals are refused even when direct CLI access is allowed.
+- Established sessions stay open by default. Enable disconnect on lock or run `sv lock --disconnect` to
+  drop integrated transports, including their forwards and SFTP. Pending handshakes discard late results.
+  Local timers run in the app event loop. Sleep, suspension or a stalled process can delay enforcement.
+  External clients and remote jobs are outside this control.
+- The shortest enabled integrated connection limit across all hops applies at authentication. Integrated-only
+  server preferences are checked before the app or standalone CLI releases credentials to external launches.
+  These are user-editable guardrails. They cannot provide central authorization, prevent owner access to a
+  saved secret, or revoke separate copies of keys or passwords.
 - **No persistent unlock cache.** Version 0.1 kept a DPAPI-protected session key on disk; 2.0 removed it. The CLI uses
   the running app over access-controlled IPC (see Architecture) or asks for the master password itself.
 - Windows Hello unlock is **not implemented** (see Known limitations). A Windows PIN is never used as a substitute.
@@ -69,6 +78,10 @@ master password (configurable).
 Each entry is chained with HMAC-SHA256 using a random key protected by DPAPI for your Windows account. *Verify
 integrity* detects edited or deleted entries in the middle of the log. Limitation: software running as your user can
 unprotect the key and rewrite the whole chain or cut off the newest entries.
+
+Redacted JSONL export checks the same rows it exports against the local chain. Server labels are truncated
+HMAC-SHA256 values with a fresh random key for each export. The key is discarded. The export omits free text,
+raw aliases and the local MACs. It retains timestamps and cannot be independently verified as a signed record.
 
 ## Terminal commands and IPC
 

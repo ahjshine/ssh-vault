@@ -1,8 +1,8 @@
-; SSH Vault — per-user installer (no administrator rights). Build: ISCC.exe /DAppVersion=2.3.0 packaging\installer.iss
+; SSH Vault — per-user installer (no administrator rights). Build: ISCC.exe /DAppVersion=2.4.0 packaging\installer.iss
 ; The installer is NOT code-signed unless you sign it yourself; Windows SmartScreen will warn on first run.
 
 #ifndef AppVersion
-  #define AppVersion "2.3.0"
+  #define AppVersion "2.4.0"
 #endif
 #define AppName "SSH Vault"
 #define AppExe "SSHVault.exe"

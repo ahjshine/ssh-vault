@@ -114,7 +114,7 @@ class MainWindow(QMainWindow):
             it.setSizeHint(QSize(0, 34))
             self.nav.addItem(it)
         sl.addWidget(self.nav, 1)
-        self.lock_btn = button("Lock vault", "lock", tip="Lock the vault (sessions stay connected)",
+        self.lock_btn = button("Lock vault", "lock", tip="Lock the vault using your Security settings",
                                slot=app.lock)
         sl.addWidget(self.lock_btn)
         h.addWidget(side)

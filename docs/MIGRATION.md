@@ -2,7 +2,7 @@
 
 ## What happens automatically
 
-On the first start of SSH Vault 2.0:
+On the first start of SSH Vault 2.x with the default installed data folder
 
 1. If `%APPDATA%\SSHManager\vault.db` exists and SSH Vault has no vault yet, it is **copied** (never moved) to
    `%APPDATA%\SSHVault\vault.db`. The 0.1 file is not modified.
@@ -14,7 +14,7 @@ On the first start of SSH Vault 2.0:
 
 ## Differences that matter
 
-| 0.1 | 2.0 |
+| 0.1 | 2.x |
 |---|---|
 | `ssh-mgr` command, aliases always installed | Optional terminal commands, off by default (*Settings > Command line*) plus the `sv` tool |
 | Unlock cached on disk with DPAPI (`session.bin`) | Removed. The running app holds the unlocked vault; terminals ask it over a private channel |

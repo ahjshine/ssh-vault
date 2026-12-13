@@ -141,7 +141,9 @@ class VaultApp(QObject):
 
         # Timers are event-driven or long single shots; nothing polls while the app sits in the tray.
         # auto-lock: one single-shot timer aimed at the moment the idle limit can be reached (re-aimed on wake-up)
+        self._unlocked_since = time.monotonic() if ctx.vault.is_unlocked else None
         self.idle_timer = QTimer(self, singleShot=True, timeout=self._check_idle)
+        self.idle_timer.setTimerType(Qt.TimerType.PreciseTimer)
         # release the window and its pages a little after it goes back to the tray
         self.release_timer = QTimer(self, singleShot=True, interval=RELEASE_DELAY_MS, timeout=self.release_gui)
         self.backup_timer = QTimer(self, interval=3600_000, timeout=self._auto_backup)
@@ -196,6 +198,7 @@ class VaultApp(QObject):
             m = SessionManager(self.ctx, self.prompter, self.ensure_unlocked)
             m.session_created.connect(self._session_created)
             m.changed.connect(self._sessions_changed)
+            m.policy_ended.connect(self._release_transfer)
             m.message.connect(lambda t, k: self.toast(t, k))
             self._sessions = m
         return self._sessions
@@ -331,7 +334,32 @@ class VaultApp(QObject):
         if reason:
             self.tray.showMessage(APP_NAME, f"Vault locked: {reason}.", QSystemTrayIcon.MessageIcon.Information, 2500)
 
+    def _disconnect_integrated(self):
+        if self._sessions is not None:
+            self._sessions.disconnect_all(event="session_revoked")
+
+    def lock_and_disconnect(self, reason=""):
+        self.tickets.clear()
+        already_locked = not self.ctx.vault.is_unlocked
+        self.lock(reason)
+        if already_locked or not self.ctx.settings.disconnect_on_lock:
+            self._disconnect_integrated()
+
+    def _confirm_disconnect(self):
+        if QMessageBox.question(self._visible_window(), "Lock and disconnect",
+                                "Close all integrated sessions and tunnels? Transfers will be interrupted. "
+                                "External terminals will remain open.", QMessageBox.StandardButton.Yes |
+                                QMessageBox.StandardButton.No, QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes:
+            self.lock_and_disconnect()
+
     def _lock_changed(self, locked: bool):
+        if locked:
+            self.tickets.clear()
+            self._unlocked_since = None
+            if self.ctx.settings.disconnect_on_lock:
+                self._disconnect_integrated()
+        elif self._unlocked_since is None:
+            self._unlocked_since = time.monotonic()
         if self._window is not None:
             self._window.set_locked(locked)
         self._update_tray_icon()
@@ -343,23 +371,36 @@ class VaultApp(QObject):
         self.tray.setIcon(app_icon(locked, THEME.accent))
         self.tray.setToolTip(f"{APP_NAME} — {'locked' if locked else 'unlocked'}")
 
+    def _unlock_remaining(self):
+        minutes = self.ctx.settings.max_unlock_minutes
+        if minutes and self._unlocked_since is not None:
+            return self._unlocked_since + minutes * 60 - time.monotonic()
+        return None
+
     def _schedule_idle_check(self):
-        """Aim one single-shot timer at the earliest moment the auto-lock limit could be reached."""
-        mins = self.ctx.settings.auto_lock_minutes
-        if not mins or not self.ctx.vault.is_unlocked or self.quitting:
-            self.idle_timer.stop()
+        """One timer handles inactivity and maximum unlock time, including idle-lock off."""
+        self.idle_timer.stop()
+        if not self.ctx.vault.is_unlocked or self.quitting:
             return
-        remaining = mins * 60 - idle_seconds()
-        self.idle_timer.start(int(max(5.0, remaining) * 1000) + 250)
+        mins = self.ctx.settings.auto_lock_minutes
+        delays = [max(5.0, mins * 60 - idle_seconds()) + 0.25] if mins else []
+        remaining = self._unlock_remaining()
+        if remaining is not None:
+            delays.append(remaining)
+        if delays:
+            self.idle_timer.start(max(1, int(min(delays) * 1000)))
 
     def _check_idle(self):
         mins = self.ctx.settings.auto_lock_minutes
-        if not mins or not self.ctx.vault.is_unlocked:
+        if not self.ctx.vault.is_unlocked:
             return
-        if idle_seconds() >= mins * 60:
+        remaining = self._unlock_remaining()
+        if remaining is not None and remaining <= 0:
+            self.lock(reason="maximum unlock time reached")
+        elif mins and idle_seconds() >= mins * 60:
             self.lock(reason=f"no activity for {mins} min")
         else:
-            self._schedule_idle_check()      # there was input meanwhile: wait for the rest of the period
+            self._schedule_idle_check()
 
     def confirm_master(self, parent, text: str) -> bool:
         from .ui.dialogs import ConfirmMasterDialog
@@ -430,6 +471,8 @@ class VaultApp(QObject):
             m.addAction(THEME.icon("lock"), "Lock Vault", self.lock)
         else:
             m.addAction(THEME.icon("unlock"), "Unlock Vault…", lambda: self.ensure_unlocked())
+        if conns:
+            m.addAction(THEME.icon("lock"), "Lock and disconnect…", self._confirm_disconnect)
         m.addAction(THEME.icon("settings"), "Settings", lambda: self.show_window("settings"))
         m.addSeparator()
         m.addAction(THEME.icon("cancel"), "Exit", self.exit)
@@ -611,6 +654,10 @@ class VaultApp(QObject):
             w.refresh_page()
 
     def _connect_external(self, s: Server):
+        if s.options.integrated_only:
+            self.ctx.log.add("access_denied", s.alias, "integrated only", "warning")
+            self.toast("This server allows integrated connections only.", "warning")
+            return
         if not self.ensure_unlocked(f"Unlock to connect to {s.name}."):
             return
         from .ssh.external import launch_terminal
@@ -627,8 +674,15 @@ class VaultApp(QObject):
     def _expire_tickets(self):
         now = time.monotonic()
         for t, (_, exp) in list(self.tickets.items()):
-            if exp < now:
+            if exp <= now:
                 del self.tickets[t]
+
+    def _release_transfer(self, sid: int):
+        tp = self._window.pages.get("transfers") if self._window is not None else None
+        if tp is not None and ((tp.conn is not None and tp.conn.server.id == sid) or tp.pending_sid == sid):
+            tp.close_sftp()
+            tp.connect_btn.setEnabled(True)
+            tp.state.setText("Not connected")
 
     def disconnect_server(self, sid: int, quiet: bool = False):
         w = self._window
@@ -640,10 +694,7 @@ class VaultApp(QObject):
                 tab.deleteLater()
             if not sp.tabs.count():
                 sp.right.setCurrentIndex(0)
-        tp = w.pages.get("transfers") if w is not None else None
-        if tp is not None and tp.conn is not None and tp.conn.server.id == sid:
-            tp.close_sftp()
-            tp.state.setText("Not connected")
+        self._release_transfer(sid)
         if self._sessions is not None:
             self._sessions.disconnect(sid)
         if w is not None and not w.isVisible() and not self.quitting:
@@ -742,6 +793,9 @@ class VaultApp(QObject):
         if op == "show":
             self.show_window()
             return {"ok": True}
+        if op == "lock_disconnect":
+            self.lock_and_disconnect(reason="requested from terminal")
+            return {"ok": True}
         if op == "lock":
             self.lock(reason="requested from terminal")
             return {"ok": True}
@@ -761,12 +815,16 @@ class VaultApp(QObject):
         if s is None:
             return {"ok": False, "error": f"no server with the command '{alias}'"}
         self._expire_tickets()
-        valid_ticket = ticket and ticket in self.tickets and self.tickets[ticket][0] == s.alias
-        if valid_ticket:
-            del self.tickets[ticket]              # one-time
+        self._check_idle()
+        if ticket:
+            grant = self.tickets.pop(ticket, None)
+            if not grant or grant[0] != s.alias or not self.ctx.vault.is_unlocked:
+                self.ctx.log.add("access_denied", s.alias, "invalid launch approval", "warning")
+                return {"ok": False, "error": "launch approval expired or invalid. Start a new connection."}
         else:
             policy = self.ctx.settings.cli_access
             if policy == "deny":
+                self.ctx.log.add("access_denied", s.alias, "terminal access disabled", "warning")
                 return {"ok": False, "error": "terminal access to the vault is turned off in Settings > Security."}
             if not self.ctx.vault.is_unlocked and not self.ensure_unlocked(
                     f"A terminal command wants to connect to {s.name}."):
@@ -777,18 +835,22 @@ class VaultApp(QObject):
                                         f"A terminal command wants to connect to {s.name} ({s.target}).\n\nAllow?") \
                         != QMessageBox.StandardButton.Yes:
                     return {"ok": False, "error": "refused in SSH Vault."}
-        if not self.ctx.vault.is_unlocked and not self.ensure_unlocked(f"Unlock to connect to {s.name}."):
+        self._check_idle()
+        if not self.ctx.vault.is_unlocked:
             return {"ok": False, "error": "the vault is locked."}
+        if self.ctx.vault.get(alias) != s:
+            return {"ok": False, "error": "server changed. Start a new connection."}
         try:
-            tgt = self.ctx.target_for(s)
+            tgt = self.ctx.target_for(s, external=True)
         except Exception as e:  # noqa: BLE001
+            self.ctx.log.add("access_denied", s.alias, "external launch blocked", "warning")
             return {"ok": False, "error": str(e)}
         tunnels = [t for t in self.ctx.vault.list_tunnels(s.id) if t.auto_start] \
             if self.ctx.settings.auto_start_tunnels else []
         out = {"ok": True, "server": record_from(s, tgt.secrets, tunnels),
                "jump": record_from(tgt.jump.server, tgt.jump.secrets, []) if tgt.jump else None,
                "timeout": tgt.timeout, "keepalive": tgt.keepalive, "known_hosts": str(self.ctx.known_hosts_path)}
-        self.ctx.log.add("cli_access", s.alias, "external terminal" if valid_ticket else "terminal command")
+        self.ctx.log.add("cli_access", s.alias, "external terminal" if ticket else "terminal command")
         self.ctx.settings.push_recent(s.alias)
         self.ctx.save_settings()
         return out

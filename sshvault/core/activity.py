@@ -7,6 +7,8 @@ rewrite the whole chain, or truncate the newest entries. Never log passwords, ke
 """
 from __future__ import annotations
 
+import hmac
+import json
 import os
 import sqlite3
 import threading
@@ -22,6 +24,8 @@ EVENTS = {
     "server_added": "Server added", "server_updated": "Server updated", "server_deleted": "Server deleted",
     "backup": "Backup created", "restore": "Backup restored", "import": "Servers imported",
     "hostkey_trusted": "Host key trusted", "hostkey_mismatch": "Host key mismatch", "hostkey_removed": "Host key removed",
+    "session_expired": "Session time limit reached", "session_revoked": "Disconnected on lock",
+    "access_denied": "Access denied",
     "cli_access": "Terminal command used vault", "tunnel": "Tunnel", "settings": "Settings changed",
 }
 
@@ -68,18 +72,51 @@ class ActivityLog:
         rows = self.conn.execute(sql, args + (limit,)).fetchall()
         return [dict(r) | {"label": EVENTS.get(r["event"], r["event"])} for r in rows]
 
-    def verify(self) -> tuple[bool, int, int | None]:
-        """Returns (ok, entries_checked, first_bad_id)."""
+    def _verify_rows(self, consume=None) -> tuple[bool, int, int | None]:
+        # Use one ordered cursor. Never re-read unverified rows for the export.
         prev = b""
         n = 0
         for r in self.conn.execute("SELECT id, ts, level, event, alias, detail, mac FROM activity ORDER BY id"):
             expect = crypto.hmac_sha256(self.key, self._material(prev, r["ts"], r["level"], r["event"], r["alias"],
                                                                  r["detail"]))
-            if r["mac"] is None or bytes(r["mac"]) != expect:
+            if not isinstance(r["mac"], bytes) or not hmac.compare_digest(r["mac"], expect):
                 return False, n, r["id"]
+            if consume:
+                consume(r)
             prev = expect
             n += 1
         return True, n, None
+
+    def verify(self) -> tuple[bool, int, int | None]:
+        """Returns (ok, entries_checked, first_bad_id)."""
+        return self._verify_rows()
+
+    def export_redacted(self, path: Path) -> int:
+        """Write all verified events as JSON Lines. Each export gets unrelated server labels."""
+        key = os.urandom(32)
+        with self._lock:
+            # Exclusive creation prevents clobbering a vault, an existing export or a symlink target.
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+                    def write_event(row):
+                        alias = row["alias"].casefold().encode("utf-8")
+                        server = crypto.hmac_sha256(key, alias).hex()[:24] if alias else None
+                        data = {
+                            "time": datetime.fromisoformat(row["ts"]).isoformat(timespec="seconds"),
+                            "level": row["level"] if row["level"] in ("info", "warning", "error") else "other",
+                            "event": row["event"] if row["event"] in EVENTS else "other",
+                            "server": server,
+                        }
+                        stream.write(json.dumps(data) + "\n")
+
+                    ok, count, bad = self._verify_rows(write_event)
+                    if not ok:
+                        raise ValueError(f"Integrity check failed at event #{bad}.")
+                    return count
+            except BaseException:
+                path.unlink(missing_ok=True)
+                raise
 
     def clear(self) -> None:
         with self._lock:

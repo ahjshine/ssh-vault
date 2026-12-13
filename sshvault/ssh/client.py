@@ -9,7 +9,7 @@ import io
 import socket
 import time
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Callable, Protocol
 
 import paramiko
 
@@ -56,6 +56,11 @@ class Target:
     retries: int = 1
     jump: "Target | None" = None
     extra: dict = field(default_factory=dict)
+    cancelled: Callable[[], bool] | None = None
+
+    def check_cancelled(self):
+        if self.cancelled is not None and self.cancelled():
+            raise SSHVaultError("Connection cancelled.")
 
 
 def load_private_key(data: bytes, passphrase: str | None = None) -> paramiko.PKey:
@@ -99,6 +104,7 @@ def _verify_host_key(t: paramiko.Transport, tgt: Target, store: HostKeyStore, ui
                                   f"key (strict mode). Fingerprint: {fp}")
         if not ui.confirm_host_key(s, key.get_name(), fp):
             raise HostKeyRejected("Connection cancelled: host key not trusted.")
+        tgt.check_cancelled()
         try:
             store.trust(s.host, s.port, key)
         except HostKeyStoreError as e:
@@ -109,22 +115,26 @@ def _verify_host_key(t: paramiko.Transport, tgt: Target, store: HostKeyStore, ui
     if not ui.host_key_changed(s, key.get_name(), fp, old):
         raise HostKeyRejected(f"The host key for {s.host} has changed. The connection was blocked because this can "
                               f"mean someone is intercepting it. New fingerprint: {fp}")
+    tgt.check_cancelled()
     try:
         store.trust(s.host, s.port, key, replace=True)
     except HostKeyStoreError as e:
         raise HostKeyRejected(f"The trusted host key could not be saved ({e}).") from None
 
 
-def _kbd_handler(answers: list[str], ui: Prompter, server: Server):
+def _kbd_handler(answers: list[str], ui: Prompter, tgt: Target):
+    server = tgt.server
     def handler(title, instructions, prompts):
         out = []
         for text, echo in prompts:
+            tgt.check_cancelled()
             if answers and "pass" in text.lower():
                 out.append(answers.pop(0))
                 continue
             v = ui.ask_secret(title or f"{server.target}", (instructions + "\n" if instructions else "") + text, echo)
             if v is None:
                 raise AuthFailed("Sign-in cancelled.")
+            tgt.check_cancelled()
             out.append(v)
         return out
     return handler
@@ -138,11 +148,12 @@ def _authenticate(t: paramiko.Transport, tgt: Target, ui: Prompter) -> None:
         if s.auth_type == AUTH_PASSWORD:
             pw = sec.secret.decode("utf-8")
             try:
+                tgt.check_cancelled()
                 remaining = t.auth_password(user, pw) or []
             except paramiko.BadAuthenticationType as e:
                 if "keyboard-interactive" not in e.allowed_types:
                     raise AuthFailed(f"The server does not accept passwords (it allows: {', '.join(e.allowed_types)}).")
-                remaining = t.auth_interactive(user, _kbd_handler([pw], ui, s)) or []
+                remaining = t.auth_interactive(user, _kbd_handler([pw], ui, tgt)) or []
         elif s.auth_type == AUTH_KEY:
             passphrase = sec.key_passphrase or None
             try:
@@ -155,6 +166,7 @@ def _authenticate(t: paramiko.Transport, tgt: Target, ui: Prompter) -> None:
                     pkey = load_private_key(sec.secret, passphrase)
                 except paramiko.PasswordRequiredException:
                     raise AuthFailed("Wrong key passphrase.") from None
+            tgt.check_cancelled()
             remaining = t.auth_publickey(user, pkey) or []
         elif s.auth_type == AUTH_AGENT:
             agent = paramiko.Agent()
@@ -163,6 +175,7 @@ def _authenticate(t: paramiko.Transport, tgt: Target, ui: Prompter) -> None:
                 raise AuthFailed("The SSH agent has no keys. Start the OpenSSH Authentication Agent and add a key, "
                                  "or choose another sign-in method.")
             for k in keys:
+                tgt.check_cancelled()
                 try:
                     remaining = t.auth_publickey(user, k) or []
                     if t.is_authenticated() or remaining:
@@ -171,17 +184,18 @@ def _authenticate(t: paramiko.Transport, tgt: Target, ui: Prompter) -> None:
                     continue
         elif s.auth_type == AUTH_INTERACTIVE:
             try:
-                remaining = t.auth_interactive(user, _kbd_handler([], ui, s)) or []
+                remaining = t.auth_interactive(user, _kbd_handler([], ui, tgt)) or []
             except paramiko.BadAuthenticationType as e:
                 if "password" not in e.allowed_types:
                     raise AuthFailed(f"The server does not allow interactive sign-in ({', '.join(e.allowed_types)}).")
                 pw = ui.ask_secret(s.name, f"Password for {s.target}:")
                 if pw is None:
                     raise AuthFailed("Sign-in cancelled.")
+                tgt.check_cancelled()
                 remaining = t.auth_password(user, pw) or []
         # Second factor (e.g. key + OTP)
         if not t.is_authenticated() and "keyboard-interactive" in remaining:
-            t.auth_interactive(user, _kbd_handler([], ui, s))
+            t.auth_interactive(user, _kbd_handler([], ui, tgt))
     except paramiko.AuthenticationException as e:
         raise AuthFailed(f"Sign-in to {s.target} was rejected. Check the username, password or key. ({e})") from None
     if not t.is_authenticated():
@@ -194,7 +208,11 @@ def _open_once(tgt: Target, store: HostKeyStore, ui: Prompter) -> paramiko.Trans
     try:
         if tgt.jump is not None:
             jump_t = open_transport(tgt.jump, store, ui)
-            sock = jump_t.open_channel("direct-tcpip", (s.host, s.port), ("127.0.0.1", 0), timeout=tgt.timeout)
+            try:
+                sock = jump_t.open_channel("direct-tcpip", (s.host, s.port), ("127.0.0.1", 0), timeout=tgt.timeout)
+            except Exception:
+                close_transport(jump_t)
+                raise
         else:
             sock = socket.create_connection((s.host, s.port), timeout=tgt.timeout)
     except socket.timeout:
@@ -210,19 +228,22 @@ def _open_once(tgt: Target, store: HostKeyStore, ui: Prompter) -> paramiko.Trans
     t.auth_timeout = max(30, tgt.timeout)
     try:
         t.start_client(timeout=tgt.timeout)
+        tgt.check_cancelled()
         _verify_host_key(t, tgt, store, ui)
+        tgt.check_cancelled()
         if tgt.keepalive:
             t.set_keepalive(tgt.keepalive)
         _authenticate(t, tgt, ui)
+        tgt.check_cancelled()
     except SSHVaultError:
         t.close()
         if jump_t:
-            jump_t.close()
+            close_transport(jump_t)
         raise
     except (paramiko.SSHException, EOFError, OSError) as e:
         t.close()
         if jump_t:
-            jump_t.close()
+            close_transport(jump_t)
         raise ConnectFailed(f"SSH negotiation with {s.host} failed: {e}") from None
     t.sshvault_jump = jump_t  # closed together with t (see close_transport)
     return t
@@ -231,11 +252,13 @@ def _open_once(tgt: Target, store: HostKeyStore, ui: Prompter) -> paramiko.Trans
 def open_transport(tgt: Target, store: HostKeyStore, ui: Prompter) -> paramiko.Transport:
     attempts = 1 + max(0, tgt.retries)
     for i in range(attempts):
+        tgt.check_cancelled()
         try:
             return _open_once(tgt, store, ui)
         except ConnectFailed:
             if i == attempts - 1:
                 raise
+            tgt.check_cancelled()
             time.sleep(min(2 * (i + 1), 5))
     raise ConnectFailed("unreachable")
 
@@ -248,4 +271,4 @@ def close_transport(t: paramiko.Transport | None) -> None:
     finally:
         j = getattr(t, "sshvault_jump", None)
         if j is not None:
-            j.close()
+            close_transport(j)

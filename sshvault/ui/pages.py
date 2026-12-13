@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import sqlite3
 import stat
 import threading
 import time
@@ -593,8 +594,10 @@ class SessionsPage(QWidget):
                 extra.append(f"{n} tab{'s' * (n != 1)}")
             if fw:
                 extra.append(f"{fw} forward{'s' * (fw != 1)}")
-            it = QTreeWidgetItem([c.server.name, state + (f" · {', '.join(extra)}" if extra else ""),
-                                  _duration(time.time() - c.started) if c.state == "connected" else ""])
+            elapsed = _duration(time.time() - c.started) if c.state == "connected" else ""
+            if c.deadline is not None:
+                elapsed = _duration(max(0, c.deadline - time.monotonic())) + " left"
+            it = QTreeWidgetItem([c.server.name, state + (f" · {', '.join(extra)}" if extra else ""), elapsed])
             it.setData(0, Qt.ItemDataRole.UserRole, c.server.id)
             it.setForeground(1, QColor(THEME.c({"connected": "success", "failed": "danger"}.get(c.state, "muted"))))
             if c.error and c.state == "failed":
@@ -829,6 +832,7 @@ class TransfersPage(QWidget):
         super().__init__()
         self.app = app
         self.conn = None
+        self.pending_sid = None
         self.sftp: paramiko.SFTPClient | None = None
         self.sftp_lock = threading.Lock()
         self.jobs: list[dict] = []
@@ -929,19 +933,26 @@ class TransfersPage(QWidget):
             return
         s = self.app.ctx.vault.get_by_id(sid)
         self.close_sftp()
+        self.pending_sid = sid
         self.state.setText(f"Connecting to {s.name}…")
         self.connect_btn.setEnabled(False)
 
         def ready(conn):
+            transport = conn.transport
             try:
                 import paramiko
-                sftp = paramiko.SFTPClient.from_transport(conn.transport)
+                sftp = paramiko.SFTPClient.from_transport(transport)
                 home = sftp.normalize(".")
             except Exception as e:  # noqa: BLE001
                 self.listed.emit(e, "")
                 return
-            conn.sftp_users = getattr(conn, "sftp_users", 0) + 1
-            self.conn, self.sftp = conn, sftp
+            with conn._lock:
+                if self.pending_sid != sid or transport is not conn.transport or not conn.active:
+                    sftp.close()
+                    return
+                conn.sftp_users = getattr(conn, "sftp_users", 0) + 1
+                self.conn, self.sftp = conn, sftp
+                self.pending_sid = None
             self._list_worker(home)
 
         c = self.app.sessions.ensure_connected(s, then=ready, on_fail=lambda e: self.listed.emit(RuntimeError(e), ""))
@@ -956,6 +967,7 @@ class TransfersPage(QWidget):
         self.close_sftp()
 
     def close_sftp(self):
+        self.pending_sid = None
         if self.sftp:
             try:
                 self.sftp.close()
@@ -963,7 +975,7 @@ class TransfersPage(QWidget):
                 pass
             if self.conn:
                 self.conn.sftp_users = max(0, getattr(self.conn, "sftp_users", 1) - 1)
-        self.sftp = None
+        self.sftp = self.conn = None
         self._remote_enabled(False)
 
     def _remote_enabled(self, on: bool):
@@ -991,6 +1003,8 @@ class TransfersPage(QWidget):
             if not self.sftp:
                 self.state.setText("Not connected")
             self.app.toast(f"Files: {msg}", "error")
+            return
+        if not self.sftp or not self.conn or not self.conn.active:
             return
         self._remote_enabled(True)
         self.state.setText(f"Connected to {self.conn.server.name}")
@@ -1262,12 +1276,13 @@ class ActivityPage(QWidget):
         lay.addWidget(page_header("Activity", "Connections, vault events and changes. Passwords and command output "
                                   "are never recorded.",
                                   [button("Verify integrity", "shield", slot=self.verify),
-                                   button("Export CSV…", "export", slot=self.export)]))
+                                   button("Export redacted…", "export", slot=self.export_redacted)]))
         r = QHBoxLayout()
         self.search = SearchField("Filter activity")
         self.search.textChanged.connect(self.refresh)
         r.addWidget(self.search, 1)
         r.addWidget(self.verify_lbl)
+        r.addWidget(button("Full CSV (sensitive)…", "export", slot=self.export))
         lay.addLayout(r)
         self.table = QTableWidget(0, 4)
         self.table.setHorizontalHeaderLabels(["Time", "Event", "Server", "Details"])
@@ -1293,6 +1308,20 @@ class ActivityPage(QWidget):
         self.verify_lbl.setProperty("role", "success" if ok else "danger")
         self.verify_lbl.setText(f"All {n} entries verified" if ok else f"Log was modified at entry #{bad}")
         self.verify_lbl.style().polish(self.verify_lbl)
+
+    def export_redacted(self):
+        p, _ = QFileDialog.getSaveFileName(self, "Verify and export all activity without aliases or details",
+                                           "ssh-vault-events.jsonl", "JSON Lines (*.jsonl)")
+        if not p:
+            return
+        try:
+            n = self.app.ctx.log.export_redacted(Path(p))
+        except FileExistsError:
+            self.app.toast("Choose a new filename. Existing files are preserved.", "warning")
+        except (OSError, ValueError, sqlite3.Error) as e:
+            self.app.toast(f"Export failed: {e}", "error")
+        else:
+            self.app.toast(f"Exported {n} verified events without aliases or details.", "success")
 
     def export(self):
         p, _ = QFileDialog.getSaveFileName(self, "Export activity", str(Path.home() / "ssh-vault-activity.csv"),

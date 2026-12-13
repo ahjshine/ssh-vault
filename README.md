@@ -15,18 +15,29 @@ Everything stays on your PC. There is no account, no cloud, no telemetry.
 - **Light on resources**: about 2 MB in Task Manager while waiting in the tray (about 29 MB committed), no CPU at rest; the window and
   everything else load on demand. See [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
+## New in 2.4.0
+
+Set a maximum time unlocked, limit integrated connections globally or per server, and block external
+launches for selected servers. Use **Lock and disconnect** in the tray or `sv lock --disconnect` to end
+integrated connections immediately. **Activity > Export redacted** checks log integrity before sharing a
+report without aliases or free text. The time limits and automatic disconnection are opt-in.
+
+See the [user guide](docs/USER_GUIDE.md#8b-access-controls) and the
+[comparison with HashiCorp Vault and Boundary](docs/HASHICORP_COMPARISON.md).
+
 ## Install
 
-Download from the release page (or build it yourself, below):
+Download the [latest release](https://github.com/ahjshine/ssh-vault/releases/latest) or build from source.
 
 | File | What it is |
 |---|---|
-| `SSHVault-Setup-2.3.0.exe` | Per-user installer (no admin rights). Start menu entry, optional startup, optional terminal commands, uninstaller. |
-| `SSHVault-2.3.0-portable.zip` | Unzip anywhere and run `SSHVault.exe`. Data is kept in a `data` folder next to it. |
+| `SSHVault-Setup-2.4.0.exe` | Per-user installer (no admin rights). Start menu entry, optional startup, optional terminal commands, uninstaller. |
+| `SSHVault-2.4.0-portable.zip` | Unzip anywhere and run `SSHVault.exe`. Data is kept in a `data` folder next to it. |
 | `SHA256SUMS.txt` | Checksums. Verify with `Get-FileHash <file>`. |
 
-**The installer and executables are not code-signed.** Windows SmartScreen will show "Windows protected your PC" the
-first time; choose *More info > Run anyway* only if the checksum matches.
+**The installer and executables are unsigned.** Windows SmartScreen may warn you. Verify the source and the
+SHA-256 digest before running. A matching hash checks the file against the release manifest. It cannot establish
+publisher identity.
 
 Requirements: Windows 10 or 11 (64-bit). The Windows **OpenSSH Client** is needed only for the optional external
 terminal and terminal commands (it is built in; if missing: *Settings > System > Optional features*).
