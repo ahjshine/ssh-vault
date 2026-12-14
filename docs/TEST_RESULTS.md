@@ -158,3 +158,30 @@ tests/test_ssh.py::test_agent_rejects_foreign_process PASSED
 - pip-audit (OSV): no known vulnerabilities. Bandit: High 0, Medium 5 (false positives, triaged).
 - Not run: Semgrep, gitleaks, fuzzing, lint/type checks; independent penetration test.
   Details: [security/AUDIT_REPORT.md](security/AUDIT_REPORT.md).
+
+## 2.4.0 — Windows release checks (2026-12-13)
+
+- Commit [d7f8cd9](https://github.com/ahjshine/ssh-vault/commit/d7f8cd9fcbf341086406e1f29c3839b70b7cfb7b).
+  [Main CI](https://github.com/ahjshine/ssh-vault/actions/runs/49142123575) and
+  [tag CI](https://github.com/ahjshine/ssh-vault/actions/runs/49142429339) each passed all **109 tests**.
+  Both used Python 3.12.10 on Windows and `python -m pytest tests -v --junitxml=test-results.xml`.
+  The tag run built the release with PyInstaller 6.22.3 and Inno Setup.
+- The nine tests in `tests/test_access_controls.py` cover settings, direct and jump-host launch rules, single-use
+  launch approvals, the absolute unlock timer, shared SSH / SFTP / tunnel expiry, lock and disconnect, late
+  handshakes, cancellation during host trust and verified JSONL export.
+- Additional macOS check with Windows-specific UI hooks stubbed and Qt offscreen: 29 selected tests passed.
+  Windows CI is authoritative for the native integrations.
+- `bandit -r sshvault` reported the same 41 findings as the baseline, with no new findings by file, ID or
+  description. A `detect-secrets scan --all-files` source scan excluded dependency, build and cache directories
+  and package-lock.json. Reviewed 14 matches across labels, synthetic fixtures and the published installer hash.
+  `pip-audit --no-deps --disable-pip` found no known vulnerabilities in the 15 pinned application and packaging
+  dependencies checked in the isolated macOS environment. This was a point-in-time check of that environment.
+- Downloaded the unsigned setup EXE, portable ZIP and checksum manifest from the draft and the public release.
+  Verified matching bytes, SHA-256, PE headers, ZIP integrity, portable marker and both executable entries.
+  The Windows installer wizard, upgrade over an existing Windows installation and interactive use of the
+  packaged GUI were not exercised for this release.
+- The v2.4.0 release action initially created an empty draft. The packages were recovered from the tagged
+  Windows job and uploaded after matching both the CI log and its checksum file. [The workflow correction](https://github.com/ahjshine/ssh-vault/commit/ba5662f2e1cb647339767ac8de3716ff3b14a1f9)
+  uses the downloaded artifact paths under `dist/` and checks the manifest before submitting a draft.
+  The new verification step passed against the downloaded artifact and rejected a mismatched version locally.
+  Its first tag-triggered execution is pending the next release.

@@ -1,10 +1,10 @@
 import { releaseListUrl, type WindowsRelease } from "./product";
 
-const version = "2.3.0";
+const version = "2.4.0";
 const tag = `v${version}`;
 const assetBase = `${releaseListUrl}/download/${tag}`;
-const installerName = "SSHVault-Setup-2.3.0.exe";
-const portableName = "SSHVault-2.3.0-portable.zip";
+const installerName = "SSHVault-Setup-2.4.0.exe";
+const portableName = "SSHVault-2.4.0-portable.zip";
 
 export const release: WindowsRelease | undefined = {
 	version,
@@ -13,7 +13,7 @@ export const release: WindowsRelease | undefined = {
 		url: `${assetBase}/${installerName}`,
 		name: installerName,
 		size: "32.7 MiB",
-		sha256: "b685f1a038183f8b18ee31324912bfbee212d2c200933fb1d0bd2a86c64a44fc",
+		sha256: "bbd11c727c5b51faacd071d0b0c174355b48f6352f9ee1a7a1302b7383a73cf7",
 	},
 	portable: {
 		url: `${assetBase}/${portableName}`,
