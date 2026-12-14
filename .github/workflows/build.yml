@@ -36,6 +36,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ssh-vault-windows
+          if-no-files-found: error
           path: |
             dist/*.zip
             dist/installer/*.exe
@@ -52,13 +53,32 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ssh-vault-windows
+      - name: Verify both Windows packages against the release checksums
+        working-directory: dist
+        shell: python
+        run: |
+          from pathlib import Path
+          import hashlib
+          import os
+
+          version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          packages = [Path(f"SSHVault-{version}-portable.zip"), Path("installer") / f"SSHVault-Setup-{version}.exe"]
+          manifest = Path("SHA256SUMS.txt").read_text(encoding="ascii").splitlines()
+          expected = []
+          for package in packages:
+              with package.open("rb") as stream:
+                  digest = hashlib.file_digest(stream, "sha256").hexdigest()
+              expected.append(f"{digest}  {package.name}")
+          if sorted(manifest) != sorted(expected):
+              raise SystemExit("Release filenames or SHA-256 digests do not match the Windows build")
       - name: Draft release (unsigned build)
         uses: softprops/action-gh-release@v2
         with:
           draft: true
+          fail_on_unmatched_files: true
           body: |
             Unsigned build: Windows SmartScreen will warn when you run the installer. Verify the download with SHA256SUMS.txt.
           files: |
-            *.zip
-            installer/*.exe
-            SHA256SUMS.txt
+            dist/*.zip
+            dist/installer/*.exe
+            dist/SHA256SUMS.txt
